@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Escáner QR - San Marcos</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      margin: 0;
+      padding: 20px;
+      color: #172033;
+    }
+    .contenedor {
+      max-width: 520px;
+      margin: 25px auto;
+      background: white;
+      padding: 22px;
+      border-radius: 16px;
+      box-shadow: 0 3px 15px #0002;
+      text-align: center;
+    }
+    h1 { color: #102b50; }
+    button {
+      background: #1459a6;
+      color: white;
+      border: 0;
+      border-radius: 9px;
+      padding: 13px 18px;
+      margin: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #reader { width: 100%; margin-top: 18px; }
+    #resultado {
+      background: #eaf2ff;
+      padding: 14px;
+      border-radius: 9px;
+      overflow-wrap: anywhere;
+      margin-top: 15px;
+    }
+    .nota { color: #64748b; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="contenedor">
+    <h1>Control de asistencia QR</h1>
+    <p>I.E. N.° 10360 San Marcos - Mocape</p>
+    <p class="nota">Escanea el carné del estudiante.</p>
+
+    <button onclick="iniciar()">Activar cámara</button>
+    <button onclick="detener()">Detener cámara</button>
+
+    <div id="reader"></div>
+    <div id="resultado">Esperando lectura del código QR...</div>
+  </main>
+
+  <script>
+    let lector = null;
+    let activo = false;
+
+    async function iniciar() {
+      if (activo) return;
+
+      try {
+        lector = new Html5Qrcode("reader");
+        const camaras = await Html5Qrcode.getCameras();
+
+        if (!camaras || camaras.length === 0) {
+          throw new Error("No se encontró ninguna cámara.");
+        }
+
+        const trasera = camaras.find(c =>
+          /back|rear|environment|trasera|posterior/i.test(c.label)
+        );
+
+        const camara = trasera || camaras[camaras.length - 1];
+
+        await lector.start(
+          camara.id,
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          codigo => {
+            document.getElementById("resultado").innerHTML =
+              "<strong>QR leído correctamente</strong><br>" +
+              codigo.replace(/[&<>"']/g, c =>
+                ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]
+              );
+            detener();
+          },
+          () => {}
+        );
+
+        activo = true;
+      } catch (error) {
+        document.getElementById("resultado").textContent =
+          "No se pudo activar la cámara: " + error.message;
+        lector = null;
+        activo = false;
+      }
+    }
+
+    async function detener() {
+      if (lector && activo) {
+        try {
+          await lector.stop();
+          lector.clear();
+        } catch (e) {}
+      }
+      lector = null;
+      activo = false;
+    }
+  </script>
+</body>
+</html>
